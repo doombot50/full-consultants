@@ -29,6 +29,7 @@ from classify import EXCLUDE, EXTRA, KEEP_UPPER, firm_name
 from firms import FIRMS
 from fec import CONSULTING_PURPOSE, load as load_fec, person_candidacies
 from fetch import CACHE, FIRST_YEAR
+from mixes import partners, role as firm_role
 from pacs import BALLOT, Mentions, load_ballot, load_overrides, stopwords, title
 from races import LEVELS, ORG, Matcher, label, level, merge_primaries, race_for, result, rounds
 
@@ -315,14 +316,24 @@ def build():
         e["a"] = round(e["a"], 2)
         out_eng.append(e)
         out_rc.append(sorted(receipts[ek]))
+    often = partners(out_eng)
+    by_firm = defaultdict(list)
+    for i, e in enumerate(out_eng):
+        by_firm[e["f"]].append(i)
     out_firms, used = [], set()
     for f in firms:
-        es = [e for e in out_eng if e["f"] == fid[f]]
+        es = [out_eng[i] for i in by_firm[fid[f]]]
         n = display_name(f, spelled[f])
         n = n if n.lower() not in used else f
         used.add(n.lower())
-        out_firms.append(dict(n=n, a=round(sum(e["a"] for e in es)), ad=round(sum(e["a"] for e in es if e["ds"])),
-                              nr=len({e["r"] for e in es if e["r"] is not None})))
+        x = dict(n=n, a=round(sum(e["a"] for e in es)), ad=round(sum(e["a"] for e in es if e["ds"])),
+                 nr=len({e["r"] for e in es if e["r"] is not None}))
+        ro = firm_role([(rc[4], rc[1]) for i in by_firm[fid[f]] for rc in out_rc[i]])
+        if ro:
+            x["ro"] = ro
+        if often.get(fid[f]):
+            x["w"] = often[fid[f]]   # [[partner firm, Democratic campaigns together, of those won]]
+        out_firms.append(x)
     return dict(built=date.today().isoformat(), levels=[[k, n] for k, n, _ in LEVELS], firms=out_firms, races=races, eng=out_eng), out_rc
 
 

@@ -57,6 +57,13 @@ select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--rule)
 .mix{display:flex;height:8px;border-radius:2px;overflow:hidden;margin:12px 0 6px;background:var(--rule)}
 .mix i{display:block;height:100%}
 .keys{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--mute)}
+.role{margin:-4px 0 8px;font-size:12px;color:var(--mute)}
+.often{margin-top:12px;border-top:1px solid var(--rule);padding-top:10px}
+.often h3{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 6px;text-transform:none}
+.often ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.often li{font-size:13px;line-height:1.3}
+.often .meta{display:block;font-size:12px;color:var(--mute)}
+.ow{background:none;border:0;padding:0;font:inherit;color:var(--blue);text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .keys b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:0}
 h3{font-size:22px;margin:26px 0 8px}
 .count{color:var(--mute);font-size:15px;margin:0 0 10px}
@@ -161,6 +168,7 @@ tr.rc td{background:var(--bg);font-size:13px;padding:6px 10px 10px}
   <p>A firm is listed when a Democratic candidate's committee, or a PAC that doesn't lean Republican, paid it. All of its clients are shown, Republican ones included. A payee counts as a consultant when it is a known firm or its name reads like a political firm; stations, printers, platforms and payments to individuals are left out.</p>
   <p>Each candidate committee is matched to the candidate's races on the Secretary of State's results, and each payment is assigned to the candidate's next election on or after the payment date (allowing 45 days for bills paid after election day). Primaries, generals and runoffs count as one race, including the closed party primaries Louisiana started in 2026. Result is the candidate's outcome; the percentage is their share in the last round held.</p>
   <p>PAC and party spending is tied to a race three ways. A short hand-kept list links single-candidate PACs to their candidate (Gumbo PAC to John Bel Edwards in 2019, for example). Ballot-measure committees go to the election their money went toward. Otherwise, when a payment's description names one candidate on an upcoming ballot ("Direct Mail JB Edwards", "Anti Seabaugh"), the payment goes to that candidate's race, marked "named in filing". Descriptions that name several candidates are not split. For a PAC that spent against a candidate, "won" means that candidate lost.</p>
+  <p>"Often hired with" counts Democratic candidates' own campaigns that paid both firms at least $5,000 for the same race (PAC and outside-group spending left out), and how many of those campaigns won. A firm's role ("Mostly polling") is the kind of work most of its payments were described as, so it's approximate. Clicking a partner adds it and shows only the races the two worked on together.</p>
   <p>Payments that still can't be tied to a race are kept and shown when you tick "Include spending not tied to a race": other PAC and party spending, candidate committees whose name doesn't match a ballot name, and officeholders spending with no election ahead.</p>
   <p>Amounts paid to a firm include media and mail that pass through it, so they are not the firm's fee. Work a firm did as a subcontractor to another firm does not appear.</p>
   <p id="built"></p>

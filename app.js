@@ -6,6 +6,8 @@ const money=n=>n>=999500?"$"+(n/1e6).toFixed(2)+"M":n>=1e4?"$"+Math.round(n/1e3)
 const cents=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const LV=Object.fromEntries(D.levels),LVK=D.levels.map(l=>l[0]);
+// What a firm's payments were mostly described as (build.py: mixes.py).
+const ROLE={poll:"polling",mail:"mail",media:"TV and radio",digital:"digital",field:"field",fundraising:"fundraising",general:"general consulting"};
 const LVC={federal:"#7a4fb0",statewide:"#2346a8",legislative:"#3d8fd1",judicial:"#b8860b",city:"#1d7a5f",ballot:"#c2571a",local:"#8a8378"};
 const bySlug={};D.firms.forEach((f,i)=>{f.i=i;f.s=slug(f.n);bySlug[f.s]=i});
 D.eng.forEach((e,i)=>e.i=i);
@@ -59,6 +61,8 @@ $("y1").addEventListener("change",e=>{S.y1=+e.target.value;if(S.y0>S.y1)S.y0=S.y
 $("untied").addEventListener("change",e=>{S.u=e.target.checked;update()});
 $("together").addEventListener("change",e=>{S.t=e.target.checked;update()});
 $("chosen").addEventListener("click",e=>{const b=e.target.closest(".pill");if(b){S.f=S.f.filter(i=>i!==+b.dataset.i);update()}});
+// "Often hired with": add the partner firm and show only races the two worked on together.
+$("cards").addEventListener("click",e=>{const b=e.target.closest(".ow");if(!b)return;const i=+b.dataset.i;if(!S.f.includes(i)){if(S.f.length>=4)S.f.shift();S.f.push(i)}S.t=true;update()});
 $("top").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)add(+b.dataset.i)});
 
 // Rows: one per race and client (or per committee for spending not tied to a race)
@@ -89,7 +93,8 @@ function cards(){
   const tt=tied.reduce((s,e)=>s+e.a,0)||1;
   const bar=LVK.filter(l=>mix[l]).map(l=>`<i style="width:${100*mix[l]/tt}%;background:${LVC[l]}" title="${esc(LV[l])}: ${money(mix[l])}"></i>`).join("");
   const keys=LVK.filter(l=>mix[l]).map(l=>`<span><b style="background:${LVC[l]}"></b>${esc(LV[l])} ${Math.round(100*mix[l]/tt)}%</span>`).join("");
-  return `<div class="card"><h2>${esc(f.n)}</h2><div class="figs"><div>Races<strong>${races.size}</strong></div><div>Clients won<strong>${decided.length?won.length+"/"+decided.length:"–"}</strong></div><div>Paid<strong>${money(tot)}</strong></div></div>${tied.length?`<div class="mix">${bar}</div><div class="keys">${keys}</div>`:""}</div>`;
+  const often=(f.w||[]).map(([p,n,w])=>`<li><button type="button" class="ow" data-i="${p}" title="Show the races ${esc(f.n)} and ${esc(D.firms[p].n)} worked on together">${esc(D.firms[p].n)}</button><span class="meta">${D.firms[p].ro?ROLE[D.firms[p].ro]+" · ":""}${n} campaign${n>1?"s":""} together, ${w} won</span></li>`).join("");
+  return `<div class="card"><h2>${esc(f.n)}</h2>${f.ro?`<p class="role">Mostly ${ROLE[f.ro]}</p>`:""}<div class="figs"><div>Races<strong>${races.size}</strong></div><div>Clients won<strong>${decided.length?won.length+"/"+decided.length:"–"}</strong></div><div>Paid<strong>${money(tot)}</strong></div></div>${tied.length?`<div class="mix">${bar}</div><div class="keys">${keys}</div>`:""}${often?`<div class="often"><h3>Often hired with</h3><ul>${often}</ul></div>`:""}</div>`;
  }).join("");
 }
 

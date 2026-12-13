@@ -31,6 +31,7 @@ No third-party packages are needed.
 | `overrides/committees.csv` | Hand-kept links: a candidate committee's SoS name when the matcher misses or picks a namesake (`self`), and single-candidate PACs (`for` / `against`, with optional dates) |
 | `overrides/ballot.csv` | Ballot-measure committees whose names don't say so, with an optional label |
 | `scripts/fec.py` | Downloads the FEC bulk files and keeps Louisiana's federal candidates, their committees' operating expenditures and the independent expenditures about them in `.cache/fec_la.json.gz`; matches each FEC candidate to their SoS federal candidacies |
+| `scripts/mixes.py` | "Often hired with" on the firm cards: which firms Democratic campaigns paid together (each at least $5K, same race, the candidate's own campaign), and each firm's main role from its payment descriptions |
 | `scripts/build.py` | Keeps the firms Democrats use, ties every payment to a race (or keeps it as not tied), checks totals, writes `data.js` and `receipts.js` |
 
 - **Which firms:** any consultant paid by a DEM committee, or by a no-party PAC that doesn't lean Republican (the same lean rule as the seating chart). All of those firms' payments are kept, so Republican clients show too; the page's client filter starts on Democratic.
