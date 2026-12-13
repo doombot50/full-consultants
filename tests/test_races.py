@@ -22,6 +22,10 @@ SOS = {
     "JAMES SIMS": [c("Mayor -- Town of Farmerville", "10/02/2015")],
     "JAMES T SIMS": [c("Mayor -- Town of Oil City", "11/05/2024")],
     "PAT SMITH": [c("Mayor -- City of Kenner", "03/23/2024", party="REP")],
+    "JARED BROSSETT": [c("Orleans Parish Councilmember -- District D", "10/14/2017")],
+    "JARED C BROSSETT": [c("Orleans Parish Councilmember -- District D", "11/13/2021")],
+    "SHAWN WILSON": [c("Avoyelles Parish Police Juror -- District 4", "03/29/2025")],
+    "SHAWN D WILSON": [c("Governor", "10/14/2023", "Defeated")],
 }
 
 
@@ -46,6 +50,12 @@ class MatchTest(unittest.TestCase):
 
     def test_no_middle_name_takes_only_exact_when_ambiguous(self):
         self.assertEqual(self.years("James Sims"), ["2015"])
+
+    def test_same_seat_spellings_combine(self):
+        self.assertEqual(self.years("Jared Brossett"), ["2017", "2021"])
+
+    def test_namesake_for_a_different_office_is_not_combined(self):
+        self.assertEqual(self.years("Shawn Wilson"), ["2025"])   # fixed by overrides/committees.csv
 
     def test_loose_match_does_not_cross_party(self):
         self.assertIsNone(self.m.match("Patrick Smith", "DEM"))

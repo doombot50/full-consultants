@@ -34,7 +34,12 @@ SAME_FIRST = [{"ED", "EDWARD", "EDDIE"}, {"BILL", "BILLY", "WILLIAM", "WILL"}, {
               {"JIM", "JIMMY", "JAMES"}, {"JOE", "JOSEPH"}, {"MIKE", "MICHAEL"}, {"TOM", "TOMMY", "THOMAS"},
               {"PAT", "PATRICK", "PATRICIA"}, {"KEN", "KENNY", "KENNETH", "KENDRICKS"}, {"RON", "RONALD", "RONNIE"},
               {"DAN", "DANNY", "DANIEL"}, {"CHRIS", "CHRISTOPHER"}, {"STEVE", "STEVEN", "STEPHEN"},
-              {"RICK", "RICKY", "RICHARD"}, {"DON", "DONALD"}, {"GREG", "GREGORY"}, {"LARRY", "LAWRENCE"}]
+              {"RICK", "RICKY", "RICHARD"}, {"DON", "DONALD"}, {"GREG", "GREGORY"}, {"LARRY", "LAWRENCE"},
+              {"SANDY", "SANDRA"}, {"CHARLES", "CHARLIE", "CHUCK"}, {"KATHERINE", "KATHY", "KATIE"}, {"ELIZABETH", "BETH", "LIZ"},
+              {"JENNIFER", "JENNY"}, {"ALEX", "ALEXANDER"}, {"TONY", "ANTHONY"}, {"NICK", "NICHOLAS"}, {"MATT", "MATTHEW"},
+              {"ANDY", "ANDREW"}, {"BEN", "BENJAMIN"}, {"SAM", "SAMUEL"}, {"TIM", "TIMOTHY"}, {"DAVE", "DAVID"},
+              {"DOUG", "DOUGLAS"}, {"JERRY", "GERALD"}, {"RAY", "RAYMOND"}, {"JEFF", "JEFFREY"}, {"KIM", "KIMBERLY"},
+              {"CINDY", "CYNTHIA"}, {"DEBBIE", "DEBORAH"}, {"SUE", "SUSAN"}]
 ALSO = {n: g - {n} for g in SAME_FIRST for n in g}
 
 
@@ -79,7 +84,9 @@ class Matcher:
         loose = []
         if len(t) >= 3:   # "Jean Paul Morrell" also files as "J P Morrell"
             loose.append(" ".join(w[0] for w in t[:-1]) + " " + t[-1])
-        loose += [a + " " + " ".join(t[1:]) for a in sorted(ALSO.get(t[0], ()))]
+        for f in list(out):   # short and long forms of each first name tried ("Sandra" ran as "Sandy")
+            w = f.split()
+            loose += [a + " " + " ".join(w[1:]) for a in sorted(ALSO.get(w[0], ()))]
         return [(f, True) for f in out] + [(f, False) for f in loose]
 
     def keys(self, form, trusted=True):
@@ -91,12 +98,24 @@ class Matcher:
         out = [(form, trusted)] if form in self.C else []
         same = [k for k in self.by_firstlast.get((t[0], t[-1]), []) if k != form]
         mid = t[1:-1]
+
+        def middles(k):
+            # The SoS often lists a nickname as a middle name ("JOSEPH JOE GIARRUSSO", "JEAN PAUL JP MORRELL");
+            # a middle word that starts like the first name is taken as one and not checked.
+            return [b for b in k.split()[1:-1] if not (len(b) > 1 and b[0] == t[0][0])]
         if not mid:
+            plain = [k for k in same if not middles(k)]
             if not out and len(same) == 1:
                 out.append((same[0], False))
+            elif not out and len(plain) == 1:
+                out.append((plain[0], False))
+            elif out:
+                # "JARED BROSSETT" and "JARED C BROSSETT" ran for the same seat: one person, two spellings.
+                offices = {c["office"] for c in self.C[form] if not c["party_office"]}
+                out += [(k, False) for k in same if offices & {c["office"] for c in self.C[k] if not c["party_office"]}]
             return out
         for k in same:
-            km = k.split()[1:-1]
+            km = middles(k)
             if not km or all(any(a[0] == b[0] for b in km) for a in mid):
                 out.append((k, False))
         return out
@@ -164,10 +183,11 @@ def result(rs, today=None):
 MAJOR = r"New Orleans|Orleans Parish|(?<!West )Baton Rouge|Shreveport|Caddo Parish|Lafayette|Lake Charles|Calcasieu Parish|Kenner|Jefferson Parish|(?<!West )Monroe|Alexandria|Bossier City"
 LEVELS = [
     ("federal", "Federal", r"^U\. ?S\."),
-    ("statewide", "Statewide", r"^(Governor|Lieutenant Governor|Attorney General|Secretary of State|Treasurer|Commissioner of)\b|BESE|Public Service Commission"),
+    ("statewide", "Statewide", r"^(Governor|Lieutenant Governor|Attorney General|Secretary of State|Treasurer|Commissioner of)\b|BESE|^PSC\b|Public Service Commission"),
     ("legislative", "Legislative", r"^State (Representative|Senator)\b"),
     ("judicial", "Judicial and DA", r"Judge|Associate Justice|Chief Justice|Magistrate|District Attorney"),
     ("city", "Major city and parish", MAJOR),
+    ("ballot", "Ballot measures", r"(?!)"),   # set by pacs.py, never from an office name
     ("local", "Other local", r"."),
 ]
 
