@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Louisiana Consultant Race Lookup</title>
+<meta name="description" content="Pick political consultants that Louisiana Democrats hire and see every race they were paid on since 2016: legislative, statewide, major city and parish, judicial and local.">
+<link rel="icon" href="https://charliestephens.xyz/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="https://charliestephens.xyz/favicon.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="https://charliestephens.xyz/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a reference tool for someone who knows Louisiana politics
+   IDEA a firm's client book, read off the state's own filings
+   COLOUR stone ground, black ink, caucus blue for Democratic clients, warm grey for Republican (no red)
+   TYPE Schibsted Grotesk throughout, weight for hierarchy
+   LAYOUT controls on top, one summary card per firm, then the races by year; phone: everything stacks */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#5d5850,#a39c92);--panel:light-dark(#fff,#211e1b);--rule:light-dark(#cfc9bf,#3a3530);--rep:light-dark(#8a8378,#8f877c);--blue:light-dark(#2346a8,#6f8fff);--blue0:light-dark(#dfe5f5,#25304f);--won:light-dark(#1d6b3a,#6fcf8f)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.home{display:inline-block;font-size:14px;font-weight:700;color:var(--mute);text-decoration:none;margin-bottom:14px}
+.home:hover{color:var(--ink)}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:72ch}
+.panel{background:var(--panel);border:1px solid var(--rule);padding:16px}
+.controls{margin-top:22px;display:grid;gap:14px}
+.lbl{font-size:13px;color:var(--mute);font-weight:500;display:block;margin-bottom:4px}
+.pickrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.combo{position:relative;flex:1 1 320px}
+.combo input{width:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:4px;min-height:44px}
+.combo input:focus{outline:2px solid var(--blue);outline-offset:0}
+.list{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px 0;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;max-height:340px;overflow:auto;box-shadow:0 8px 24px rgb(0 0 0/.15)}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 12px;cursor:pointer}
+.list li[aria-selected=true],.list li:hover{background:var(--blue0)}
+.list .meta{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:4px;min-height:44px}
+.chosen{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border:0;border-radius:20px;padding:6px 8px 6px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:36px}
+.pill span{font-weight:400;opacity:.8}
+.pill i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--bg) 25%,transparent)}
+.filters{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.tg{appearance:none;font:inherit;font-size:14px;border:1px solid var(--rule);background:transparent;color:var(--ink);padding:6px 11px;border-radius:4px;min-height:36px;cursor:pointer}
+.tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--blue)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--rule);padding:14px 16px}
+.card h2{font-size:20px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+.figs{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px 14px}
+.figs div{font-size:12px;color:var(--mute)}
+.figs strong{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mix{display:flex;height:8px;border-radius:2px;overflow:hidden;margin:12px 0 6px;background:var(--rule)}
+.mix i{display:block;height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--mute)}
+.keys b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:0}
+h3{font-size:22px;margin:26px 0 8px}
+.count{color:var(--mute);font-size:15px;margin:0 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;position:sticky;top:0;background:var(--panel)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.yr td{background:var(--bg);font-weight:800;font-size:15px;padding:6px 10px}
+.office{font-weight:700}
+.lv{display:block;font-size:12px;color:var(--mute)}
+.who a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+.who a:hover{border-color:var(--blue);color:var(--blue)}
+.pt{display:inline-block;font-size:11px;font-weight:700;border-radius:3px;padding:0 5px;margin-left:6px;vertical-align:1px;color:#fff;background:var(--mute)}
+.pt.DEM{background:var(--blue)}.pt.REP{background:var(--rep)}
+.res{white-space:nowrap}
+.res.Won{color:var(--won);font-weight:700}
+.res .pct{color:var(--mute);font-size:13px;margin-left:4px}
+.zero{color:var(--rule)}
+.rcb{appearance:none;border:0;background:none;font:inherit;font-size:13px;color:var(--blue);cursor:pointer;padding:2px 0;min-height:28px;white-space:nowrap}
+tr.rc td{background:var(--bg);font-size:13px;padding:6px 10px 10px}
+.rc table{background:transparent;font-size:13px}
+.rc th{background:transparent;position:static}
+.rc td,.rc th{padding:3px 8px;border-color:var(--rule)}
+.rc a{color:var(--blue);white-space:nowrap}
+.rc .as{display:block;color:var(--mute);font-size:12px}
+.empty{color:var(--mute);padding:20px;background:var(--panel);border:1px solid var(--rule)}
+.top{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;font:inherit;font-size:14px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:20px;padding:4px 11px;cursor:pointer;min-height:32px}
+.chip:hover{border-color:var(--blue);color:var(--blue)}
+.chip span{color:var(--mute);font-size:12px;margin-left:4px}
+.notes{font-size:15px;color:var(--mute);max-width:78ch}
+.notes p{margin:0 0 10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:700px){
+ .band{padding-inline:12px}
+ .panel{padding:12px}
+ .figs strong{font-size:17px}
+ .race thead{display:none}
+ .race tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px;border-bottom:1px solid var(--rule)}
+ .race tr.yr{display:block;padding:0}
+ .race tr.yr td{display:block;padding:6px 10px}
+ .race td{border:0;padding:0}
+ .race td[data-l]:not(.office-cell):not(.who)::before{content:attr(data-l) ": ";color:var(--mute);font-size:12px}
+ .race td.office-cell,.race td.who{grid-column:1/-1}
+ .race td.n{text-align:left}
+ .race tr.rc{display:block;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a class="home" href="https://charliestephens.xyz">← charliestephens.xyz</a>
+<h1>Who Louisiana's Democratic consultants work for</h1>
+<p class="lede">Pick consulting firms that Louisiana Democrats hire and see every race they were paid on since 2016, from legislative seats to statewide, mayoral, judicial and local races. Every amount links to the campaign finance report it came from.</p>
+
+<div class="panel controls">
+ <div>
+  <label class="lbl" for="q">Firms (up to 4)</label>
+  <div class="pickrow">
+   <div class="combo">
+    <input id="q" type="text" autocomplete="off" placeholder="Search firms, e.g. Ourso, BDPC, Last Word" role="combobox" aria-expanded="false" aria-controls="opts" aria-autocomplete="list">
+    <ul class="list" id="opts" role="listbox" hidden></ul>
+   </div>
+   <div><label class="lbl sr" for="min">Firms paid at least</label>
+    <select id="min" aria-label="Only list firms paid at least">
+     <option value="0">List every firm</option>
+     <option value="5000" selected>Firms paid $5K or more</option>
+     <option value="25000">$25K or more</option>
+     <option value="100000">$100K or more</option>
+    </select></div>
+  </div>
+  <div class="chosen" id="chosen" style="margin-top:10px"></div>
+ </div>
+ <div class="filters">
+  <div><span class="lbl">Clients</span><div class="seg" id="party" role="group" aria-label="Client party">
+   <button type="button" class="tg" data-v="dem">Democratic</button><button type="button" class="tg" data-v="all">All</button><button type="button" class="tg" data-v="rep">Republican</button></div></div>
+  <div><span class="lbl">Race level</span><div class="seg" id="levels" role="group" aria-label="Race level"></div></div>
+  <div><span class="lbl">Result</span><div class="seg" id="result" role="group" aria-label="Result">
+   <button type="button" class="tg" data-v="any">Any</button><button type="button" class="tg" data-v="Won">Won</button><button type="button" class="tg" data-v="Lost">Lost</button></div></div>
+  <div><span class="lbl">Election years</span><select id="y0" aria-label="From year"></select> <select id="y1" aria-label="To year"></select></div>
+  <label class="chk"><input type="checkbox" id="untied"> Include spending not tied to a race</label>
+  <label class="chk" id="togwrap" hidden><input type="checkbox" id="together"> Only races where the selected firms worked together</label>
+ </div>
+</div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+ <div class="cards" id="cards" aria-live="polite"></div>
+ <h3 id="racesh">Races</h3>
+ <p class="count" id="count"></p>
+ <div class="scroll" id="tablewrap"></div>
+
+ <h3>Firms with the most Democratic races</h3>
+ <div class="top" id="top"></div>
+
+ <h3>How this was built</h3>
+ <div class="notes">
+  <p>Payments come from Louisiana Board of Ethics expenditure reports, 2016 on, for every state and local campaign committee, via the data behind <a href="https://finance.charliestephens.xyz/">finance.charliestephens.xyz</a>. Federal committees (U.S. House and Senate) report to the FEC and are not included yet.</p>
+  <p>A firm is listed when a Democratic candidate's committee, or a PAC that doesn't lean Republican, paid it. All of its clients are shown, Republican ones included. A payee counts as a consultant when it is a known firm or its name reads like a political firm; stations, printers, platforms and payments to individuals are left out.</p>
+  <p>Each candidate committee is matched to the candidate's races on the Secretary of State's results, and each payment is assigned to the candidate's next election on or after the payment date (allowing 45 days for bills paid after election day). Primaries, generals and runoffs count as one race. Result is the candidate's outcome; the percentage is their share in the last round held.</p>
+  <p>Payments that can't be tied to a race are kept and shown when you tick "Include spending not tied to a race": PACs and party committees, committees whose name doesn't match a ballot name, and officeholders spending with no election ahead.</p>
+  <p>Amounts paid to a firm include media and mail that pass through it, so they are not the firm's fee. Work a firm did as a subcontractor to another firm does not appear.</p>
+  <p id="built"></p>
+ </div>
+</div></main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
