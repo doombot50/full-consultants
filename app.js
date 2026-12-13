@@ -6,7 +6,7 @@ const money=n=>n>=1e6?"$"+(n/1e6).toFixed(2)+"M":n>=1e4?"$"+Math.round(n/1e3)+"K
 const cents=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const LV=Object.fromEntries(D.levels),LVK=D.levels.map(l=>l[0]);
-const LVC={federal:"#7a4fb0",statewide:"#2346a8",legislative:"#3d8fd1",judicial:"#b8860b",city:"#1d7a5f",local:"#8a8378"};
+const LVC={federal:"#7a4fb0",statewide:"#2346a8",legislative:"#3d8fd1",judicial:"#b8860b",city:"#1d7a5f",ballot:"#c2571a",local:"#8a8378"};
 const bySlug={};D.firms.forEach((f,i)=>{f.i=i;f.s=slug(f.n);bySlug[f.s]=i});
 D.eng.forEach((e,i)=>e.i=i);
 const engByFirm=D.firms.map(()=>[]);D.eng.forEach(e=>engByFirm[e.f].push(e));
@@ -20,7 +20,7 @@ function engOk(e){
  if(!partyOk(e)) return false;
  if(e.r===null){ if(!S.u) return false; return e.y1>=S.y0&&e.y0<=S.y1 }
  const r=D.races[e.r];
- return S.lv.has(r.lv)&&r.y>=S.y0&&r.y<=S.y1&&(S.res==="any"||e.res===S.res);
+ return S.lv.has(r.lv)&&r.y>=S.y0&&r.y<=S.y1&&(S.res==="any"||e.ok===(S.res==="Won"?1:0));
 }
 
 // Firm picker
@@ -66,9 +66,9 @@ function rows(){
  const m=new Map();
  S.f.forEach((fi,col)=>engByFirm[fi].forEach(e=>{
   if(!engOk(e))return;
-  const k=e.r===null?"u|"+e.c:e.r+"|"+e.c;
+  const k=(e.r===null?"u":e.r)+"|"+e.c+"|"+(e.t||"")+"|"+(e.role||"");
   let row=m.get(k);
-  if(!row){row={r:e.r,c:e.c,p:e.p,res:e.res,v:e.v,k:e.k,amt:S.f.map(()=>0),engs:[],y:e.r===null?e.y1:D.races[e.r].y};m.set(k,row)}
+  if(!row){row={r:e.r,c:e.c,p:e.p,res:e.res,v:e.v,ok:e.ok,t:e.t,role:e.role,via:e.via,k:e.k,amt:S.f.map(()=>0),engs:[],y:e.r===null?e.y1:D.races[e.r].y};m.set(k,row)}
   row.amt[col]+=e.a;row.engs.push(e);
  }));
  let out=[...m.values()];
@@ -80,9 +80,10 @@ function cards(){
  $("cards").innerHTML=S.f.map(fi=>{
   const f=D.firms[fi],es=engByFirm[fi].filter(engOk);
   const tied=es.filter(e=>e.r!==null),races=new Set(tied.map(e=>e.r));
-  // Won counts each race and client once (a client can file under two committee names).
-  const dk=new Map();tied.forEach(e=>{if(e.res==="Won"||e.res==="Lost")dk.set(e.r+"|"+e.c,e.res)});
-  const decided=[...dk.values()],won=decided.filter(r=>r==="Won");
+  // Won counts each race and client once (a client can file under two committee names). A PAC that spent
+  // against a candidate won when that candidate lost.
+  const dk=new Map();tied.forEach(e=>{if(e.ok!=null)dk.set(e.r+"|"+e.c+"|"+(e.t||""),e.ok)});
+  const decided=[...dk.values()],won=decided.filter(o=>o===1);
   const tot=es.reduce((s,e)=>s+e.a,0),mix={};
   tied.forEach(e=>{const l=D.races[e.r].lv;mix[l]=(mix[l]||0)+e.a});
   const tt=tied.reduce((s,e)=>s+e.a,0)||1;
@@ -112,18 +113,21 @@ function table(){
   if(grp!==last){h+=`<tr class="yr"><td colspan="${4+nf}">${grp}</td></tr>`;last=grp}
   const race=r.r===null?null:D.races[r.r];
   const office=race?`<span class="office">${esc(race.o)}</span><span class="lv">${esc(LV[race.lv])}</span>`:`<span class="lv">${esc(why[r.k])}</span>`;
-  const pt=r.p==="OTH"?(r.r===null?"PAC":"No party"):r.p==="DEM"?"D":"R";
-  const res=race?`<span class="res ${esc(r.res)}">${esc(r.res)}${r.v!=null?`<span class="pct">${r.v}%</span>`:""}</span>`:"";
+  const pt=r.p==="OTH"?(r.t||r.r===null||race.lv==="ballot"?"PAC":"No party"):r.p==="DEM"?"D":"R";
+  const who=r.t?r.t.split(" ").pop():"";
+  const rtext=r.res?(r.role==="against"?`${who} ${r.res.toLowerCase()}`:r.t?`${who} ${r.res.toLowerCase()}`:r.res):"";
+  const res=race&&r.res?`<span class="res${r.ok===1?" Won":""}">${esc(rtext)}${r.v!=null?`<span class="pct">${r.v}%</span>`:""}</span>`:"";
+  const tgt=r.t?`<span class="lv">${r.role==="against"?"Against":"For"} ${esc(r.t)}${r.via==="desc"?' <span title="Matched from the candidate named in the filing\'s description">(named in filing)</span>':""}</span>`:"";
   const amts=r.amt.map((a,k)=>`<td class="n" data-l="${esc(D.firms[S.f[k]].n)}">${a?money(a):'<span class="zero">–</span>'}</td>`).join("");
   const n=r.engs.reduce((s,e)=>s+e.n,0),key=r.engs.map(e=>e.i).join(",");
-  h+=`<tr><td class="office-cell" data-l="Race">${office}</td><td class="who" data-l="Client"><a href="${cf(r.c)}" target="_blank" rel="noopener">${esc(r.c)}</a><span class="pt ${esc(r.p)}">${pt}</span></td><td data-l="Result">${res}</td>${amts}<td><button type="button" class="rcb" data-k="${key}" aria-expanded="${open.has(key)}">${n} payment${n>1?"s":""} ${open.has(key)?"▴":"▾"}</button></td></tr>`;
+  h+=`<tr><td class="office-cell" data-l="Race">${office}</td><td class="who" data-l="Client"><a href="${cf(r.c)}" target="_blank" rel="noopener">${esc(r.c)}</a><span class="pt ${esc(r.p)}">${pt}</span>${tgt}</td><td data-l="Result">${res}</td>${amts}<td><button type="button" class="rcb" data-k="${key}" aria-expanded="${open.has(key)}">${n} payment${n>1?"s":""} ${open.has(key)?"▴":"▾"}</button></td></tr>`;
   if(open.has(key)&&R) h+=`<tr class="rc"><td colspan="${4+nf}">${receipts(r.engs)}</td></tr>`;
  });
  $("tablewrap").innerHTML=h+"</tbody></table>";
 }
 function receipts(engs){
  const list=engs.flatMap(e=>R[e.i].map(x=>[D.firms[e.f].n,...x])).sort((a,b)=>a[1]<b[1]?-1:1);
- return `<table><thead><tr><th>Date</th><th>Firm</th><th class="n">Amount</th><th>Filing</th></tr></thead><tbody>${list.map(([f,d,a,rn,p])=>`<tr><td>${fdate(d)}</td><td>${esc(f)}${p.toUpperCase().replace(/[^A-Z]/g,"").startsWith(f.toUpperCase().replace(/[^A-Z]/g,"").slice(0,6))?"":`<span class="as">filed as ${esc(p)}</span>`}</td><td class="n">${cents(a)}</td><td>${rn?`<a href="${pdf(rn)}" target="_blank" rel="noopener">${esc(rn)} ↗</a>`:"–"}</td></tr>`).join("")}</tbody></table>`;
+ return `<table><thead><tr><th>Date</th><th>Firm</th><th>Description</th><th class="n">Amount</th><th>Filing</th></tr></thead><tbody>${list.map(([f,d,a,rn,p,ds])=>`<tr><td>${fdate(d)}</td><td>${esc(f)}${p.toUpperCase().replace(/[^A-Z]/g,"").startsWith(f.toUpperCase().replace(/[^A-Z]/g,"").slice(0,6))?"":`<span class="as">filed as ${esc(p)}</span>`}</td><td>${esc(ds||"")}</td><td class="n">${cents(a)}</td><td>${rn?`<a href="${pdf(rn)}" target="_blank" rel="noopener">${esc(rn)} ↗</a>`:"–"}</td></tr>`).join("")}</tbody></table>`;
 }
 $("tablewrap").addEventListener("click",e=>{const b=e.target.closest(".rcb");if(!b)return;const k=b.dataset.k;
  if(open.has(k))open.delete(k);else open.add(k);loadReceipts(table)});

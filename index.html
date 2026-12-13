@@ -74,6 +74,7 @@ tr.yr td{background:var(--bg);font-weight:800;font-size:15px;padding:6px 10px}
 .pt.DEM{background:var(--blue)}.pt.REP{background:var(--rep)}
 .res{white-space:nowrap}
 .res.Won{color:var(--won);font-weight:700}
+.who .lv{margin-top:2px}
 .res .pct{color:var(--mute);font-size:13px;margin-left:4px}
 .zero{color:var(--rule)}
 .rcb{appearance:none;border:0;background:none;font:inherit;font-size:13px;color:var(--blue);cursor:pointer;padding:2px 0;min-height:28px;white-space:nowrap}
@@ -158,7 +159,8 @@ tr.rc td{background:var(--bg);font-size:13px;padding:6px 10px 10px}
   <p>Payments come from Louisiana Board of Ethics expenditure reports, 2016 on, for every state and local campaign committee, via the data behind <a href="https://finance.charliestephens.xyz/">finance.charliestephens.xyz</a>. Federal committees (U.S. House and Senate) report to the FEC and are not included yet.</p>
   <p>A firm is listed when a Democratic candidate's committee, or a PAC that doesn't lean Republican, paid it. All of its clients are shown, Republican ones included. A payee counts as a consultant when it is a known firm or its name reads like a political firm; stations, printers, platforms and payments to individuals are left out.</p>
   <p>Each candidate committee is matched to the candidate's races on the Secretary of State's results, and each payment is assigned to the candidate's next election on or after the payment date (allowing 45 days for bills paid after election day). Primaries, generals and runoffs count as one race. Result is the candidate's outcome; the percentage is their share in the last round held.</p>
-  <p>Payments that can't be tied to a race are kept and shown when you tick "Include spending not tied to a race": PACs and party committees, committees whose name doesn't match a ballot name, and officeholders spending with no election ahead.</p>
+  <p>PAC and party spending is tied to a race three ways. A short hand-kept list links single-candidate PACs to their candidate (Gumbo PAC to John Bel Edwards in 2019, for example). Ballot-measure committees go to the election their money went toward. Otherwise, when a payment's description names one candidate on an upcoming ballot ("Direct Mail JB Edwards", "Anti Seabaugh"), the payment goes to that candidate's race, marked "named in filing". Descriptions that name several candidates are not split. For a PAC that spent against a candidate, "won" means that candidate lost.</p>
+  <p>Payments that still can't be tied to a race are kept and shown when you tick "Include spending not tied to a race": other PAC and party spending, candidate committees whose name doesn't match a ballot name, and officeholders spending with no election ahead.</p>
   <p>Amounts paid to a firm include media and mail that pass through it, so they are not the firm's fee. Work a firm did as a subcontractor to another firm does not appear.</p>
   <p id="built"></p>
  </div>

@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classify import firm_name
 from fetch import CACHE, FIRST_YEAR
+from pacs import BALLOT, Mentions, load_ballot, load_overrides, stopwords, title
 from races import LEVELS, ORG, Matcher, label, level, race_for, result, rounds
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,17 +124,43 @@ def build():
     firms = sorted({f for f, r in pays if dem_side(r)})
     fid = {f: i for i, f in enumerate(firms)}
 
-    # Committee -> candidacies, cached by (name, party).
+    overrides = load_overrides()
+    ballot = load_ballot()
+    mentions = Mentions(candidacies, stopwords(rows))
+
+    # Committee -> candidacies, cached by (name, party). A `self` override names the SoS ballot name.
     matched = {}
 
     def cands(r):
         k = (r["candidate"], r["party"])
         if k not in matched:
-            matched[k] = matcher.match(r["candidate"], r["party"])
+            own = [o for o in overrides.get(r["candidate"], []) if o["role"] == "self"]
+            matched[k] = candidacies.get(own[0]["candidate"]) if own else matcher.match(r["candidate"], r["party"])
         return matched[k]
 
+    def side(r):
+        if r["party"] in ("DEM", "REP"):
+            return r["party"][0]
+        return {"D": "D", "R": "R"}.get(lean.get(r["candidate"]))
+
     races, race_id = [], {}
-    eng = {}           # (firm, race or committee) -> engagement
+
+    def race(key, **kw):
+        if key not in race_id:
+            race_id[key] = len(races)
+            races.append(kw)
+        return race_id[key]
+
+    # A ballot committee's spending all goes to the election its money went toward most
+    # (early consulting can fall before an earlier election date).
+    is_ballot = lambda name: name in ballot or bool(BALLOT.search(name))
+    by_date = defaultdict(lambda: defaultdict(float))
+    for f, r in pays:
+        if f in fid and is_ballot(r["candidate"]) and not cands(r):
+            by_date[r["candidate"]][mentions.next_election(date.fromisoformat(r["date"][:10]))] += amount(r)
+    ballot_when = {n: max(ds, key=ds.get) for n, ds in by_date.items()}
+
+    eng = {}           # (firm, race or kind, committee, target) -> engagement
     receipts = defaultdict(list)
     paid_by_firm = defaultdict(float)
     for f, r in pays:
@@ -141,31 +168,55 @@ def build():
             continue
         a = amount(r)
         paid_by_firm[f] += a
-        cs = cands(r)
         d = date.fromisoformat(r["date"][:10])
-        c = race_for(cs, d) if cs else None
         party = r["party"] if r["party"] in ("DEM", "REP") else "OTH"
         ds = 1 if dem_side(r) else 0
+        base = dict(f=fid[f], c=r["candidate"], p=party, ds=ds)
+
+        # Which candidate's race this payment went toward, and how we know.
+        target, role, via, c = None, "own", None, None
+        cs = cands(r)
+        if cs:
+            c = race_for(cs, d)
+        else:
+            link = next((o for o in overrides.get(r["candidate"], []) if o["role"] != "self" and o["frm"] <= d <= o["to"]), None)
+            if link:
+                target, role, via = link["candidate"], link["role"], "list"
+            elif ORG.search(r["candidate"]) and not is_ballot(r["candidate"]):
+                hit = mentions.find(r["candidate"], r.get("description"), d, side(r))
+                if hit:
+                    target, _, role = hit
+                    via = "desc"
+            if target:
+                cs = candidacies[target]
+                c = race_for(cs, d)
+
         if c:
             year = int(c["date"][-4:])
-            rk = (c["office"], year)
-            if rk not in race_id:
-                race_id[rk] = len(races)
-                races.append(dict(o=label(c["office"]), y=year, lv=level(c["office"])))
-            rs = rounds(cs, c["office"], year)
-            res, pct = result(rs)
-            ek = (fid[f], "r", race_id[rk], r["candidate"])
-            e = eng.get(ek) or eng.setdefault(ek, dict(f=fid[f], r=race_id[rk], c=r["candidate"], p=party, ds=ds, res=res, v=pct,
-                                                       d=rs[-1]["date"], a=0.0, n=0, y0=9999, y1=0))
+            rid = race((c["office"], year), o=label(c["office"]), y=year, lv=level(c["office"]))
+            res, pct = result(rounds(cs, c["office"], year))
+            ok = {"Won": 1, "Lost": 0}.get(res)
+            if role == "against" and ok is not None:
+                ok = 1 - ok
+            ek = (fid[f], rid, r["candidate"], target, role)
+            e = eng.get(ek) or eng.setdefault(ek, dict(base, r=rid, res=res, v=pct, ok=ok, a=0.0, n=0, y0=9999, y1=0))
+            if target:
+                e.update(t=title(target), role=role, via=via)
+        elif is_ballot(r["candidate"]):
+            when = ballot_when.get(r["candidate"]) or mentions.next_election(d)
+            name = ballot.get(r["candidate"], r["candidate"])
+            rid = race(("ballot", name, when), o=name, y=when.year if when else d.year, lv="ballot")
+            ek = (fid[f], rid, r["candidate"], None, "ballot")
+            e = eng.get(ek) or eng.setdefault(ek, dict(base, r=rid, res=None, v=None, ok=None, a=0.0, n=0, y0=9999, y1=0))
         else:
             # pac: PAC, party or other group; u: candidate committee not matched to a ballot name; n: no election ahead
             kind = "n" if cs else ("pac" if ORG.search(r["candidate"]) else "u")
             ek = (fid[f], kind, r["candidate"])
-            e = eng.get(ek) or eng.setdefault(ek, dict(f=fid[f], r=None, c=r["candidate"], p=party, ds=ds, k=kind, a=0.0, n=0, y0=9999, y1=0))
+            e = eng.get(ek) or eng.setdefault(ek, dict(base, r=None, k=kind, a=0.0, n=0, y0=9999, y1=0))
         e["a"] += a
         e["n"] += 1
         e["y0"], e["y1"] = min(e["y0"], d.year), max(e["y1"], d.year)
-        receipts[ek].append([r["date"][:10], round(a, 2), r.get("reportNumber") or "", r["contributor"]])
+        receipts[ek].append([r["date"][:10], round(a, 2), r.get("reportNumber") or "", r["contributor"], r.get("description") or ""])
 
     # Check: every firm's engagements add up to its payments.
     tot = defaultdict(float)
