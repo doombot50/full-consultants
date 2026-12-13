@@ -25,7 +25,7 @@ FIRMS = {
 "Brandon Guichard Advertising / Digital": r"(BDG MARKETING )?BRA?N?DON (C )?GUICHARD.*|BRADON GUICHARD.*|BRIAN GUICHARD ADVERTISING",
 "Top Drawer Strategies": r"TOP DRAWER.*",
 "Cabildo Strategy Services": r"CABILDO.*",
-"Battleaxe Strategies": r"BATTLE ?AXE.*",
+"Battleaxe Strategies": r"BATTLE ?AXE?.*",
 "Victoria Coulon Consulting": r"VICTORIA (SHORT )?COULON.*",
 "Focus Strategies of Louisiana": r"FOCUS STRATEGIES.*",
 "Fletcher Rowley": r"FLETCHER ROWLEY.*",

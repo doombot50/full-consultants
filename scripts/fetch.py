@@ -5,6 +5,7 @@
   finance.charliestephens.xyz serves).
 - la_candidacies_raw.json.gz: every Secretary of State candidacy (office, date, outcome, vote share),
   scraped nightly by the same repo.
+- FEC bulk files for Louisiana's U.S. House and Senate races, cut down to .cache/fec_la.json.gz (see fec.py).
 
 Usage:
     python scripts/fetch.py [--refresh]
@@ -43,6 +44,8 @@ def main(refresh=False):
         get(RELEASE + f"expenditures_yr{y}.json.gz", CACHE / f"expenditures_yr{y}.json.gz", refresh)
     if not get(RAW + "la_candidacies_raw.json.gz", CACHE / "la_candidacies_raw.json.gz", refresh):
         sys.exit("could not download la_candidacies_raw.json.gz")
+    import fec   # FEC bulk files for Louisiana's U.S. House and Senate races
+    fec.extract(refresh)
 
 
 if __name__ == "__main__":

@@ -122,8 +122,16 @@ class Matcher:
 
     def match(self, filer, party=None):
         """Every SoS candidacy of the person behind a committee name, or None."""
-        if not filer or ORG.search(filer):
+        hits = [c for _, cs in self.match_keys(filer, party) for c in cs]
+        if not hits:
             return None
+        uniq = {(c["office"], c["date"]): c for c in hits}
+        return list(uniq.values())
+
+    def match_keys(self, filer, party=None):
+        """[(SoS name, its candidacies)] for every ballot name that is the person behind a committee name."""
+        if not filer or ORG.search(filer):
+            return []
         seen, hits = set(), []
         for form, trusted in self.names(filer):
             for k, exact in self.keys(form, trusted):
@@ -135,21 +143,18 @@ class Matcher:
                     parties = {c["party"] for c in cs if not c["party_office"]}
                     if parties and party not in parties and parties <= {"DEM", "REP"}:
                         continue
-                hits += cs
-        if not hits:
-            return None
-        uniq = {(c["office"], c["date"]): c for c in hits}
-        return list(uniq.values())
+                hits.append((k, cs))
+        return hits
 
 
-def race_for(candidacies, paid):
+def race_for(candidacies, paid, years_ahead=MAX_YEARS_AHEAD):
     """The candidacy a payment made on `paid` (a date) went toward, or None."""
     best = None
     for c in candidacies:
         if c["party_office"]:
             continue
         d = parse_date(c["date"])
-        if d >= paid - timedelta(days=GRACE_DAYS) and (d - paid).days <= 365 * MAX_YEARS_AHEAD:
+        if d >= paid - timedelta(days=GRACE_DAYS) and (d - paid).days <= 365 * years_ahead:
             if best is None or d < parse_date(best["date"]):
                 best = c
     return best
@@ -204,3 +209,17 @@ def label(office):
     s = re.sub(r"\s+", " ", office).strip()
     s = s.replace(" -- ", ", ").replace("--", ", ")
     return re.sub(r"\s+,", ",", s)
+
+
+PRIMARY = re.compile(r"\s*-+\s*(Democratic|Republican|Libertarian|Green|Independent)\s+Party\s*$")
+
+
+def merge_primaries(candidacies):
+    """Closed party primaries (Congress, BESE, PSC and Supreme Court from 2026; Congress in 2008-10) are listed as
+    their own office ("U. S. Senator -- Democratic Party"). Fold them into the office itself so the primary, its
+    runoff and the general election are one race. Presidential nominee contests stay as they are."""
+    for cs in candidacies.values():
+        for c in cs:
+            if not c["party_office"] and not c["office"].startswith("Presidential"):
+                c["office"] = PRIMARY.sub("", c["office"])
+    return candidacies
