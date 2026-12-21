@@ -38,6 +38,7 @@ FIRMS = {
 "The Farwell Group": r"FARWELL",
 "Deep South Political Consulting": r"DEEP SOUTH POLITICAL.*",
 "Canal Partners Media": r"CANAL PARTNERS.*",
+"Pantograph Labs": r"PANTOGRAPH LABS?.*",
 "BerlinRosen": r"BERLIN ?ROSEN.*",
 "Jaelyn": r"JAELYN",
 "Velocity Agency": r"VELOCITY AGENCY.*",
